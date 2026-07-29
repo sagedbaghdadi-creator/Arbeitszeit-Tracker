@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arbeitszeit">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Arbeitszeit-Tracker</title>
+<style>
+  :root {
+    --bg: #f2f2f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --sub: #6e6e73;
+    --border: #e5e5ea;
+    --green: #34c759;
+    --green-dark: #248a3d;
+    --red: #ff3b30;
+    --red-dark: #b8281f;
+    --blue: #007aff;
+    --plus: #248a3d;
+    --minus: #d70015;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f2f2f7;
+      --sub: #98989d;
+      --border: #38383a;
+      --plus: #30d158;
+      --minus: #ff453a;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px);
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  h1 { font-size: 22px; font-weight: 700; margin: 20px 0 4px; }
+  .subtitle { color: var(--sub); font-size: 13px; margin-bottom: 20px; }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .status-line { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sub); flex-shrink: 0; }
+  .dot.on { background: var(--green); box-shadow: 0 0 0 4px rgba(52,199,89,0.2); }
+  .buttons { display: flex; gap: 12px; }
+  button.big {
+    flex: 1;
+    border: none;
+    border-radius: 16px;
+    padding: 22px 12px;
+    font-size: 17px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    transition: transform .1s;
+  }
+  button.big:active { transform: scale(0.96); }
+  button.big:disabled { opacity: 0.35; cursor: default; }
+  .btn-start { background: linear-gradient(180deg, var(--green), var(--green-dark)); }
+  .btn-end { background: linear-gradient(180deg, var(--red), var(--red-dark)); }
+  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; color: var(--sub); margin: 24px 0 8px 4px; letter-spacing: 0.02em; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--sub); font-weight: 600; padding: 6px 4px; font-size: 12px; }
+  td { padding: 8px 4px; border-top: 1px solid var(--border); }
+  .mono { font-variant-numeric: tabular-nums; }
+  .month-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+  .month-row:first-child { border-top: none; }
+  .month-name { font-weight: 600; }
+  .month-sub { color: var(--sub); font-size: 12px; }
+  .diff { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .diff.plus { color: var(--plus); }
+  .diff.minus { color: var(--minus); }
+  details summary { cursor: pointer; font-size: 15px; font-weight: 600; padding: 4px 0; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "›"; float: right; transform: rotate(90deg); color: var(--sub); }
+  details[open] summary::after { transform: rotate(-90deg); }
+  label { display: block; font-size: 12px; color: var(--sub); margin: 12px 0 4px; }
+  input[type=number], input[type=text] {
+    width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 15px;
+  }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > div { flex: 1; }
+  button.small {
+    margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: none;
+    background: var(--blue); color: white; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%;
+  }
+  button.ghost {
+    margin-top: 8px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: transparent; color: var(--minus); font-size: 14px; font-weight: 600; cursor: pointer; width: 100%;
+  }
+  .toast {
+    position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px);
+    background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 12px;
+    font-size: 14px; text-align: center; opacity: 0; transform: translateY(20px);
+    transition: all .25s; pointer-events: none; z-index: 100; max-width: 560px; margin: 0 auto;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .empty { color: var(--sub); font-size: 14px; padding: 8px 4px; }
+  .help { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<h1>Arbeitszeit-Tracker</h1>
+<div class="subtitle">Hans im Glück Zentrale · Weihenstephaner Str. 6, München</div>
+
+<div class="card">
+  <div class="status-line">
+    <div class="dot" id="statusDot"></div>
+    <div id="statusText">Nicht eingestempelt</div>
+  </div>
+  <div class="buttons">
+    <button class="big btn-start" id="btnStart" onclick="clockIn(false)">Arbeitsbeginn</button>
+    <button class="big btn-end" id="btnEnd" onclick="clockOut(false)" disabled>Arbeitszeitende</button>
+  </div>
+  <div class="help" id="geoStatus">Standorterkennung: wird gestartet…</div>
+</div>
+
+<div class="section-title">Monatsübersicht</div>
+<div class="card" id="monthCard">
+  <div class="empty">Noch keine abgeschlossenen Tage.</div>
+</div>
+
+<div class="section-title">Log</div>
+<div class="card">
+  <table id="logTable">
+    <thead><tr><th>Datum</th><th>Start</th><th>Ende</th><th>Std.</th><th></th></tr></thead>
+    <tbody id="logBody"></tbody>
+  </table>
+  <div class="empty" id="logEmpty">Noch keine Einträge.</div>
+</div>
+
+<details class="card">
+  <summary>Einstellungen &amp; Standort</summary>
+  <label>Regel</label>
+  <div class="help">
+    Soll-Arbeitstag: 8 Std. (09:00–17:00), Woche: 40 Std.<br>
+    Beginnst du vor 09:00, zählt der Tag trotzdem ab 09:00 (kein Bonus für frühen Start) – späteres Gehen zählt als Überstunde.<br>
+    Ab 8 Std. Arbeitszeit wird automatisch eine 30-Min-Pause abgezogen.
+  </div>
+
+  <label>Standort der Zentrale (Breite / Länge)</label>
+  <div class="row2">
+    <div><input type="text" id="lat" inputmode="decimal"></div>
+    <div><input type="text" id="lng" inputmode="decimal"></div>
+  </div>
+  <button class="small" onclick="calibrate()">📍 Aktuellen Standort als Zentrale speichern</button>
+  <div class="help">Wichtig: Öffne die App einmal direkt vor Ort (Weihenstephaner Str. 6) und tippe diesen Button — nur so ist die Erkennung genau. Die vorausgefüllten Koordinaten sind nur eine grobe Schätzung.</div>
+
+  <label>Radius (Meter)</label>
+  <input type="number" id="radius" value="120">
+
+  <button class="small" onclick="saveSettings()">Einstellungen speichern</button>
+  <button class="small" onclick="askNotificationPermission()">🔔 Benachrichtigungen erlauben</button>
+  <button class="ghost" onclick="resetData()">Alle Daten löschen</button>
+</details>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LS_SETTINGS = 'azt_settings_v1';
+const LS_SESSIONS = 'azt_sessions_v1';
+const LS_OPEN = 'azt_open_v1';
+
+const defaultSettings = { lat: 48.1590, lng: 11.6070, radius: 120 };
+
+function loadSettings() {
+  try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem(LS_SETTINGS)) }; }
+  catch (e) { return { ...defaultSettings }; }
+}
+function saveSettingsObj(s) { localStorage.setItem(LS_SETTINGS, JSON.stringify(s)); }
+function loadSessions() {
+  try { return JSON.parse(localStorage.getItem(LS_SESSIONS)) || []; }
+  catch (e) { return []; }
+}
+function saveSessions(list) { localStorage.setItem(LS_SESSIONS, JSON.stringify(list)); }
+function loadOpen() {
+  try { return JSON.parse(localStorage.getItem(LS_OPEN)); }
+  catch (e) { return null; }
+}
+function saveOpen(o) {
+  if (o) localStorage.setItem(LS_OPEN, JSON.stringify(o));
+  else localStorage.removeItem(LS_OPEN);
+}
+
+let settings = loadSettings();
+let sessions = loadSessions();
+let openSession = loadOpen();
+let insideGeofence = null;
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function fmtTime(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtDate(d) { return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear(); }
+function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+function computeCredited(startMs, endMs) {
+  const start = new Date(startMs);
+  const nineAM = new Date(start);
+  nineAM.setHours(9, 0, 0, 0);
+  const effectiveStart = start.getTime() < nineAM.getTime() ? nineAM.getTime() : start.getTime();
+  let rawMs = endMs - effectiveStart;
+  if (rawMs < 0) rawMs = 0;
+  const rawHours = rawMs / 3600000;
+  const breakHours = Math.floor(rawHours / 8) * 0.5;
+  const credited = Math.max(0, rawHours - breakHours);
+  return { rawHours, breakHours, credited };
+}
+
+function isWeekday(d) { const day = d.getDay(); return day >= 1 && day <= 5; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function notify(title, body) {
+  showToast(title + (body ? ' — ' + body : ''));
+  if (window.Notification && Notification.permission === 'granted') {
+    try { new Notification(title, { body }); } catch (e) {}
+  }
+}
+
+function clockIn(auto) {
+  if (openSession) return;
+  const now = new Date();
+  openSession = { start: now.getTime() };
+  saveOpen(openSession);
+  render();
+  notify(auto ? 'Automatisch eingestempelt' : 'Eingestempelt', 'um ' + fmtTime(now) + ' Uhr');
+}
+
+function clockOut(auto) {
+  if (!openSession) return;
+  const now = new Date();
+  const start = openSession.start;
+  const { credited, breakHours } = computeCredited(start, now.getTime());
+  const entry = {
+    id: Date.now(),
+    date: isoDate(new Date(start)),
+    start,
+    end: now.getTime(),
+    credited,
+    breakHours,
+    auto: !!auto
+  };
+  sessions.push(entry);
+  saveSessions(sessions);
+  openSession = null;
+  saveOpen(null);
+  render();
+  notify(auto ? 'Automatisch ausgestempelt' : 'Ausgestempelt', credited.toFixed(2) + ' Std. erfasst');
+}
+
+function deleteEntry(id) {
+  sessions = sessions.filter(s => s.id !== id);
+  saveSessions(sessions);
+  render();
+}
+
+function render() {
+  document.getElementById('btnStart').disabled = !!openSession;
+  document.getElementById('btnEnd').disabled = !openSession;
+  document.getElementById('statusDot').classList.toggle('on', !!openSession);
+  document.getElementById('statusText').textContent = openSession
+    ? 'Eingestempelt seit ' + fmtTime(new Date(openSession.start)) + ' Uhr'
+    : 'Nicht eingestempelt';
+
+  const body = document.getElementById('logBody');
+  const empty = document.getElementById('logEmpty');
+  const sorted = [...sessions].sort((a, b) => b.start - a.start);
+  body.innerHTML = '';
+  empty.style.display = sorted.length ? 'none' : 'block';
+  for (const s of sorted) {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' + fmtDate(new Date(s.start)) + '</td>' +
+      '<td class="mono">' + fmtTime(new Date(s.start)) + (s.auto ? ' 📍' : '') + '</td>' +
+      '<td class="mono">' + fmtTime(new Date(s.end)) + '</td>' +
+      '<td class="mono">' + s.credited.toFixed(2) + '</td>' +
+      '<td><span style="color:var(--minus);cursor:pointer;font-size:12px" onclick="deleteEntry(' + s.id + ')">✕</span></td>';
+    body.appendChild(tr);
+  }
+
+  renderMonths();
+
+  document.getElementById('lat').value = settings.lat;
+  document.getElementById('lng').value = settings.lng;
+  document.getElementById('radius').value = settings.radius;
+}
+
+function renderMonths() {
+  const card = document.getElementById('monthCard');
+  const byMonth = {};
+  for (const s of sessions) {
+    const key = s.date.slice(0, 7);
+    byMonth[key] = byMonth[key] || 0;
+    byMonth[key] += s.credited;
+  }
+  const keys = Object.keys(byMonth).sort().reverse();
+  if (!keys.length) {
+    card.innerHTML = '<div class="empty">Noch keine abgeschlossenen Tage.</div>';
+    return;
+  }
+  const today = new Date();
+  const monthNames = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  card.innerHTML = '';
+  for (const key of keys) {
+    const [y, m] = key.split('-').map(Number);
+    const isCurrent = (y === today.getFullYear() && m === today.getMonth() + 1);
+    const lastDay = new Date(y, m, 0).getDate();
+    const upTo = isCurrent ? today.getDate() : lastDay;
+    let workdays = 0;
+    for (let d = 1; d <= upTo; d++) {
+      if (isWeekday(new Date(y, m - 1, d))) workdays++;
+    }
+    const target = workdays * 8;
+    const worked = byMonth[key];
+    const diff = worked - target;
+    const row = document.createElement('div');
+    row.className = 'month-row';
+    row.innerHTML =
+      '<div><div class="month-name">' + monthNames[m - 1] + ' ' + y + '</div>' +
+      '<div class="month-sub">' + worked.toFixed(2) + ' / ' + target.toFixed(0) + ' Std. Soll' + (isCurrent ? ' (bis heute)' : '') + '</div></div>' +
+      '<div class="diff ' + (diff >= 0 ? 'plus' : 'minus') + '">' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' Std.</div>';
+    card.appendChild(row);
+  }
+}
+
+function saveSettings() {
+  settings.lat = parseFloat(document.getElementById('lat').value);
+  settings.lng = parseFloat(document.getElementById('lng').value);
+  settings.radius = parseFloat(document.getElementById('radius').value) || 120;
+  saveSettingsObj(settings);
+  showToast('Einstellungen gespeichert');
+}
+
+function calibrate() {
+  if (!navigator.geolocation) { showToast('Standort nicht verfügbar'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    settings.lat = pos.coords.latitude;
+    settings.lng = pos.coords.longitude;
+    saveSettingsObj(settings);
+    render();
+    showToast('Standort kalibriert ✓');
+  }, err => {
+    showToast('Fehler: ' + err.message);
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function askNotificationPermission() {
+  if (!window.Notification) { showToast('Benachrichtigungen werden nicht unterstützt'); return; }
+  Notification.requestPermission().then(p => {
+    showToast(p === 'granted' ? 'Benachrichtigungen erlaubt ✓' : 'Nicht erlaubt');
+  });
+}
+
+function resetData() {
+  if (!confirm('Wirklich alle Einträge löschen?')) return;
+  sessions = [];
+  openSession = null;
+  saveSessions(sessions);
+  saveOpen(null);
+  render();
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = x => x * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function startGeofence() {
+  const el = document.getElementById('geoStatus');
+  if (!navigator.geolocation) {
+    el.textContent = 'Standorterkennung: nicht verfügbar in diesem Browser.';
+    return;
+  }
+  navigator.geolocation.watchPosition(pos => {
+    const dist = haversine(pos.coords.latitude, pos.coords.longitude, settings.lat, settings.lng);
+    const nowInside = dist <= settings.radius;
+    el.textContent = 'Standorterkennung aktiv — Entfernung zur Zentrale: ' + Math.round(dist) + ' m';
+    if (insideGeofence === null) {
+      insideGeofence = nowInside;
+      return;
+    }
+    if (nowInside && !insideGeofence) {
+      insideGeofence = true;
+      if (!openSession) clockIn(true);
+    } else if (!nowInside && insideGeofence) {
+      insideGeofence = false;
+      if (openSession) clockOut(true);
+    }
+  }, err => {
+    el.textContent = 'Standorterkennung: Fehler (' + err.message + '). Bitte Standortzugriff erlauben.';
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+}
+
+render();
+startGeofence();
+</script>
+</body>
+</html>
