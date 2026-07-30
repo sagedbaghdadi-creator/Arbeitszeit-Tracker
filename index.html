@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arbeitszeit">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#34c759">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Arbeitszeit-Tracker</title>
+</head>
+<body>
+
+<!-- Shown until the user is authenticated. -->
+<div id="loginScreen">
+  <div class="login-icon">⏱️</div>
+  <h1>Arbeitszeit-Tracker</h1>
+  <p>Melde dich mit deinem Google-Konto an, um deine Arbeitszeiten geräteübergreifend in Echtzeit zu synchronisieren.</p>
+  <button class="google-btn" id="btnGoogleSignIn">
+    <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.6-6 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.3-5.1l-6.6-5.6C29.6 34.9 26.9 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.6 5.1C9.6 39.7 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.4l6.6 5.6C41.7 35.9 44 30.4 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
+    Mit Google anmelden
+  </button>
+  <div class="login-status" id="loginStatus"></div>
+</div>
+
+<!-- Main app, hidden until authenticated. -->
+<div id="app" class="hidden">
+
+  <div class="header-row">
+    <div class="header-text">
+      <h1>Arbeitszeit-Tracker</h1>
+      <p class="subtitle">Hans im Glück Zentrale · Weihenstephaner Str. 6, München</p>
+    </div>
+    <div class="user-chip" id="userChip" title="Abmelden">
+      <img id="userPhoto" src="" alt="">
+      <span id="userName"></span>
+    </div>
+  </div>
+
+  <div class="help" style="margin: 6px 0 16px 4px;">
+    <span class="sync-badge" id="syncBadge"><span class="sdot"></span> <span id="syncText">Synchronisiert</span></span>
+  </div>
+
+  <div class="card">
+    <div class="status-line">
+      <div class="dot" id="statusDot"></div>
+      <div id="statusText">Nicht eingestempelt</div>
+    </div>
+    <div class="buttons">
+      <button class="big btn-start" id="btnStart">Arbeitsbeginn</button>
+      <button class="big btn-end" id="btnEnd" disabled>Arbeitszeitende</button>
+    </div>
+    <div class="help" id="geoStatus">Standorterkennung: wird gestartet…</div>
+  </div>
+
+  <div class="section-title">Monatsübersicht</div>
+  <div class="card" id="monthCard">
+    <div class="empty">Noch keine abgeschlossenen Tage.</div>
+  </div>
+
+  <div class="section-title">Log</div>
+  <div class="card">
+    <table id="logTable">
+      <thead><tr><th>Datum</th><th>Start</th><th>Ende</th><th>Std.</th><th></th></tr></thead>
+      <tbody id="logBody"></tbody>
+    </table>
+    <div class="empty" id="logEmpty">Noch keine Einträge.</div>
+  </div>
+
+  <details class="card">
+    <summary>Einstellungen &amp; Standort</summary>
+    <label>Regel</label>
+    <div class="help">
+      Soll-Arbeitstag: 8 Std. (09:00–17:00), Woche: 40 Std.<br>
+      Beginnst du vor 09:00, zählt der Tag trotzdem ab 09:00 (kein Bonus für frühen Start) – späteres Gehen zählt als Überstunde.<br>
+      Ab 8 Std. Arbeitszeit wird automatisch eine 30-Min-Pause abgezogen.
+    </div>
+
+    <label>Standort der Zentrale (Breite / Länge)</label>
+    <div class="row2">
+      <div><input type="text" id="lat" inputmode="decimal"></div>
+      <div><input type="text" id="lng" inputmode="decimal"></div>
+    </div>
+    <button class="small" id="btnCalibrate">📍 Aktuellen Standort als Zentrale speichern</button>
+    <div class="help">Wichtig: Öffne die App einmal direkt vor Ort (Weihenstephaner Str. 6) und tippe diesen Button — nur so ist die Erkennung genau. Die vorausgefüllten Koordinaten sind nur eine grobe Schätzung.</div>
+
+    <label>Radius (Meter)</label>
+    <input type="number" id="radius" value="120">
+
+    <button class="small" id="btnSaveSettings">Einstellungen speichern</button>
+    <button class="small" id="btnNotifPermission">🔔 Benachrichtigungen erlauben</button>
+    <button class="ghost" id="btnResetData">Alle Daten löschen</button>
+  </details>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
