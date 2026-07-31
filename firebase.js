@@ -14,12 +14,12 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-aut
 // Firebase Console -> Project settings -> General -> "Your apps" -> SDK setup and configuration.
 // See README.md for the full step-by-step setup.
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBkbBph_GxuguFInYsixnG-AncaFlhhtjU",
+  authDomain: "arbeitszeit-tracker-b7605.firebaseapp.com",
+  projectId: "arbeitszeit-tracker-b7605",
+  storageBucket: "arbeitszeit-tracker-b7605.firebasestorage.app",
+  messagingSenderId: "547602548851",
+  appId: "1:547602548851:web:a1738b2c90c4879eec8206"
 };
 
 export const app = initializeApp(firebaseConfig);
